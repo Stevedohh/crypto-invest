@@ -1,0 +1,24 @@
+root = "."
+tmp_dir = "tmp"
+
+[build]
+cmd = "go build -o ./tmp/arbitrage ./main.go"
+bin = "./tmp/arbitrage"
+args_bin = ["--config", "config.yaml"]
+include_ext = ["go", "yaml"]
+exclude_dir = ["tmp", "vendor", ".git"]
+exclude_unchanged = true
+delay = 1000
+
+[log]
+time = false
+
+[color]
+main = "magenta"
+watcher = "cyan"
+build = "yellow"
+runner = "green"
+
+[misc]
+clean_on_exit = true
+
