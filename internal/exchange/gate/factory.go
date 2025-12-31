@@ -6,26 +6,30 @@ import (
 	"go.uber.org/zap"
 )
 
-type Factory struct{}
+type Factory struct {
+	minVolume float64
+}
 
-func NewFactory() *Factory {
-	return &Factory{}
+func NewFactory(minVolume float64) *Factory {
+	return &Factory{
+		minVolume: minVolume,
+	}
 }
 
 func (f *Factory) Name() string {
 	return ExchangeName
 }
 
-func (f *Factory) CreateSpotAdapters(bufferSize int, logger *zap.Logger) (exchange.SymbolProvider, exchange.PriceStreamAdapter) {
-	cfg := SpotConfig(bufferSize)
+func (f *Factory) CreateSpotAdapters(logger *zap.Logger) (exchange.SymbolProvider, exchange.PriceStreamAdapter) {
+	cfg := SpotConfig()
 	cfg.Logger = logger
-	return NewRestSpotAdapter(), NewSocketAdapter(cfg)
+	return NewSpotRestAdapter(f.minVolume), NewSocketAdapter(cfg)
 }
 
-func (f *Factory) CreateFuturesAdapters(bufferSize int, logger *zap.Logger) (exchange.SymbolProvider, exchange.PriceStreamAdapter) {
-	cfg := FuturesConfig(bufferSize)
+func (f *Factory) CreateFuturesAdapters(logger *zap.Logger) (exchange.SymbolProvider, exchange.PriceStreamAdapter) {
+	cfg := FuturesConfig()
 	cfg.Logger = logger
-	return NewRestFuturesAdapter(), NewSocketAdapter(cfg)
+	return NewFuturesRestAdapter(f.minVolume), NewSocketAdapter(cfg)
 }
 
 var _ exchange.ExchangeFactory = (*Factory)(nil)

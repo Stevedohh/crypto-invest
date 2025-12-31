@@ -5,6 +5,7 @@ import (
 	"flag"
 	"os"
 	"os/signal"
+	"runtime"
 	"syscall"
 	"time"
 
@@ -33,6 +34,8 @@ func main() {
 		logger.Fatal("failed to load config", zap.Error(err))
 	}
 
+	runtime.GOMAXPROCS(cfg.NumWorkers)
+
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
@@ -40,7 +43,7 @@ func main() {
 	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
 
 	registry := exchange.NewRegistry()
-	registry.Register(gate.NewFactory())
+	registry.Register(gate.NewFactory(cfg.MinVolume24h))
 	registry.Register(kucoin.NewFactory(cfg.MinVolume24h))
 
 	settings := map[string]exchange.ExchangeSettings{
@@ -48,7 +51,7 @@ func main() {
 		"kucoin": {SpotEnabled: cfg.Kucoin.SpotEnabled, FuturesEnabled: cfg.Kucoin.FuturesEnabled},
 	}
 
-	symbolProviders, streamAdapters := registry.GetAdapters(settings, cfg.WorkerChanBuffer, logger)
+	symbolProviders, streamAdapters := registry.GetAdapters(settings, logger)
 
 	p := pipeline.NewPipeline(cfg)
 
@@ -71,8 +74,6 @@ func main() {
 		logger.Fatal("fetch and subscribe failed", zap.Error(err))
 	}
 
-	p.AlertChannel()
-
 	tableOut := output.NewTableOutput(p.AlertChannel(), cfg.TableMaxRows, cfg.TableTTL)
 
 	go p.Run(ctx)
@@ -81,6 +82,8 @@ func main() {
 
 	logger.Info("arbitrage system started",
 		zap.Int("workers", cfg.NumWorkers),
+		zap.Int("batch_size", cfg.BatchSize),
+		zap.Int("buffer_size", cfg.WorkerChanBuffer),
 		zap.Float64("minSpread", cfg.MinSpreadPercent),
 		zap.Float64("maxSpread", cfg.MaxSpreadPercent),
 	)

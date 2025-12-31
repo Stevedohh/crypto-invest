@@ -14,8 +14,9 @@ const (
 	SpotWSURL    = "wss://api.gateio.ws/ws/v4/"
 	FuturesWSURL = "wss://fx-ws.gateio.ws/v4/ws/usdt"
 
-	SpotAPIURL    = "https://api.gateio.ws/api/v4/spot/currency_pairs"
-	FuturesAPIURL = "https://api.gateio.ws/api/v4/futures/usdt/contracts"
+	SpotAPIURL        = "https://api.gateio.ws/api/v4/spot/currency_pairs"
+	SpotTickersAPIURL = "https://api.gateio.ws/api/v4/spot/tickers"
+	FuturesAPIURL     = "https://api.gateio.ws/api/v4/futures/usdt/contracts"
 
 	SpotTickerChannel    = "spot.book_ticker"
 	FuturesTickerChannel = "futures.book_ticker"
@@ -30,26 +31,23 @@ type AdapterConfig struct {
 	TickerChan   string
 	PingChan     string
 	ExchangeType domain.ExchangeType
-	BufferSize   int
 	Logger       *zap.Logger
 }
 
-func SpotConfig(bufferSize int) AdapterConfig {
+func SpotConfig() AdapterConfig {
 	return AdapterConfig{
 		WSURL:        SpotWSURL,
 		TickerChan:   SpotTickerChannel,
 		PingChan:     SpotPingChannel,
 		ExchangeType: domain.Spot,
-		BufferSize:   bufferSize,
 	}
 }
 
-func FuturesConfig(bufferSize int) AdapterConfig {
+func FuturesConfig() AdapterConfig {
 	return AdapterConfig{
 		WSURL:        FuturesWSURL,
 		TickerChan:   FuturesTickerChannel,
 		PingChan:     FuturesPingChannel,
 		ExchangeType: domain.Futures,
-		BufferSize:   bufferSize,
 	}
 }

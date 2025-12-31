@@ -8,28 +8,44 @@ import (
 	"crypto-arbitrage/internal/domain"
 	"crypto-arbitrage/internal/exchange"
 	"crypto-arbitrage/internal/exchange/wsconn"
+
+	"go.uber.org/zap"
 )
 
 type SocketAdapter struct {
-	cfg    AdapterConfig
-	client *wsconn.Client
-	router *wsconn.Router
-	output *exchange.OutputChannel
+	cfg         AdapterConfig
+	client      *wsconn.Client
+	router      *wsconn.Router
+	spotHandler *SpotTickerHandler
+	futHandler  *FuturesTickerHandler
+	logger      *zap.Logger
 
 	symbols   []string
 	symbolsMu sync.RWMutex
 }
 
 func NewSocketAdapter(cfg AdapterConfig) *SocketAdapter {
-	output := exchange.NewOutputChannel(cfg.BufferSize)
 	router := wsconn.NewRouter(ExtractChannel)
-	router.Register(NewTickerHandler(cfg.TickerChan, cfg.ExchangeType, output))
+	logger := cfg.Logger
+	if logger == nil {
+		logger = zap.NewNop()
+	}
 
-	return &SocketAdapter{
+	adapter := &SocketAdapter{
 		cfg:    cfg,
 		router: router,
-		output: output,
+		logger: logger,
 	}
+
+	if cfg.ExchangeType == domain.Spot {
+		adapter.spotHandler = NewSpotTickerHandler(logger)
+		router.Register(adapter.spotHandler)
+	} else {
+		adapter.futHandler = NewFuturesTickerHandler(logger)
+		router.Register(adapter.futHandler)
+	}
+
+	return adapter
 }
 
 func (a *SocketAdapter) Exchange() string {
@@ -38,6 +54,15 @@ func (a *SocketAdapter) Exchange() string {
 
 func (a *SocketAdapter) Type() domain.ExchangeType {
 	return a.cfg.ExchangeType
+}
+
+func (a *SocketAdapter) SetSink(sink *exchange.TickerSink) {
+	if a.spotHandler != nil {
+		a.spotHandler.SetSink(sink)
+	}
+	if a.futHandler != nil {
+		a.futHandler.SetSink(sink)
+	}
 }
 
 func (a *SocketAdapter) Connect(ctx context.Context) error {
@@ -50,7 +75,17 @@ func (a *SocketAdapter) Connect(ctx context.Context) error {
 		Logger:       a.cfg.Logger,
 	})
 
-	return a.client.Connect(ctx)
+	if err := a.client.Connect(ctx); err != nil {
+		return err
+	}
+
+	a.logger.Info("websocket connected",
+		zap.String("exchange", ExchangeName),
+		zap.String("type", string(a.cfg.ExchangeType)),
+		zap.String("url", a.cfg.WSURL),
+	)
+
+	return nil
 }
 
 func (a *SocketAdapter) Subscribe(symbols []string) error {
@@ -58,15 +93,26 @@ func (a *SocketAdapter) Subscribe(symbols []string) error {
 	a.symbols = append(a.symbols, symbols...)
 	a.symbolsMu.Unlock()
 
-	return a.sendSubscription("subscribe", symbols)
+	if err := a.sendSubscription("subscribe", symbols); err != nil {
+		a.logger.Error("subscribe failed",
+			zap.Int("count", len(symbols)),
+			zap.Error(err),
+		)
+		return err
+	}
+
+	a.logger.Info("subscribed to symbols",
+		zap.String("exchange", ExchangeName),
+		zap.String("type", string(a.cfg.ExchangeType)),
+		zap.Int("count", len(symbols)),
+		zap.Int("total", len(a.symbols)),
+	)
+
+	return nil
 }
 
 func (a *SocketAdapter) Unsubscribe(symbols []string) error {
 	return a.sendSubscription("unsubscribe", symbols)
-}
-
-func (a *SocketAdapter) Stream() <-chan domain.Ticker {
-	return a.output.Chan()
 }
 
 func (a *SocketAdapter) Close() error {
@@ -112,6 +158,12 @@ func (a *SocketAdapter) resubscribe() error {
 	if len(symbols) == 0 {
 		return nil
 	}
+
+	a.logger.Info("resubscribing after reconnect",
+		zap.String("exchange", ExchangeName),
+		zap.String("type", string(a.cfg.ExchangeType)),
+		zap.Int("count", len(symbols)),
+	)
 
 	return a.sendSubscription("subscribe", symbols)
 }

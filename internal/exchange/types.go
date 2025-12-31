@@ -1,53 +1,50 @@
 package exchange
 
 import (
-	"sync"
-
 	"crypto-arbitrage/internal/domain"
+	"crypto-arbitrage/internal/pkg/ringbuffer"
 )
 
 type SymbolNormalizer func(raw string) string
 
 type SymbolDenormalizer func(normalized string) string
 
-type TickerEmitter func(ticker domain.Ticker)
-
-type OutputChannel struct {
-	ch      chan domain.Ticker
-	dropped uint64
-	mu      sync.Mutex
+type TickerSink struct {
+	shards    []*ringbuffer.MPSC[domain.Ticker]
+	numShards uint32
 }
 
-func NewOutputChannel(bufferSize int) *OutputChannel {
-	return &OutputChannel{
-		ch: make(chan domain.Ticker, bufferSize),
+func NewTickerSink(numShards int, bufferSize uint64) *TickerSink {
+	shards := make([]*ringbuffer.MPSC[domain.Ticker], numShards)
+	for i := range shards {
+		shards[i] = ringbuffer.NewMPSC[domain.Ticker](bufferSize)
+	}
+	return &TickerSink{
+		shards:    shards,
+		numShards: uint32(numShards),
 	}
 }
 
-func (o *OutputChannel) Send(ticker domain.Ticker) bool {
-	select {
-	case o.ch <- ticker:
-		return true
-	default:
-		o.mu.Lock()
-		o.dropped++
-		o.mu.Unlock()
-		return false
+func (s *TickerSink) Push(ticker *domain.Ticker) bool {
+	idx := fnv32(ticker.Symbol) % s.numShards
+	return s.shards[idx].Push(ticker)
+}
+
+func (s *TickerSink) Shard(idx int) *ringbuffer.MPSC[domain.Ticker] {
+	return s.shards[idx]
+}
+
+func (s *TickerSink) NumShards() int {
+	return int(s.numShards)
+}
+
+func fnv32(s string) uint32 {
+	h := uint32(2166136261)
+	for i := 0; i < len(s); i++ {
+		h *= 16777619
+		h ^= uint32(s[i])
 	}
-}
-
-func (o *OutputChannel) Chan() <-chan domain.Ticker {
-	return o.ch
-}
-
-func (o *OutputChannel) Dropped() uint64 {
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	return o.dropped
-}
-
-func (o *OutputChannel) Close() {
-	close(o.ch)
+	return h
 }
 
 type ExchangeInfo struct {
@@ -56,7 +53,7 @@ type ExchangeInfo struct {
 }
 
 type SubscriptionConfig struct {
-	Channel        string // subscription channel name (e.g., "ticker", "orderbook")
-	BatchSize      int    // number of symbols to subscribe in one request (0 = one by one)
-	SubscribeDelay int    // delay between subscribe requests in milliseconds
+	Channel        string
+	BatchSize      int
+	SubscribeDelay int
 }

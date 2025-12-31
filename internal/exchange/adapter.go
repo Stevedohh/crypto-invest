@@ -23,7 +23,7 @@ type TickerStreamAdapter interface {
 	StreamAdapter
 	Subscribe(symbols []string) error
 	Unsubscribe(symbols []string) error
-	Stream() <-chan domain.Ticker
+	SetSink(sink *TickerSink)
 }
 
 type MultiChannelAdapter interface {

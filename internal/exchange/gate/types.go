@@ -9,9 +9,17 @@ type SpotCurrencyPair struct {
 	TradeStatus string `json:"trade_status"`
 }
 
+type SpotTicker struct {
+	CurrencyPair string `json:"currency_pair"`
+	QuoteVolume  string `json:"quote_volume"`
+	HighestBid   string `json:"highest_bid"`
+	LowestAsk    string `json:"lowest_ask"`
+}
+
 type FuturesContract struct {
-	Name        string `json:"name"`
-	InDelisting bool   `json:"in_delisting"`
+	Name        string  `json:"name"`
+	InDelisting bool    `json:"in_delisting"`
+	TradeSize   float64 `json:"trade_size"`
 }
 
 type WSMessage struct {
@@ -21,11 +29,20 @@ type WSMessage struct {
 	Result  jsoniter.RawMessage `json:"result"`
 }
 
-type BookTickerResult struct {
-	Timestamp    int64   `json:"t"`
-	Symbol       string  `json:"s"`
-	BestBidPrice string  `json:"b"`
-	BestBidSize  float64 `json:"B"`
-	BestAskPrice string  `json:"a"`
-	BestAskSize  float64 `json:"A"`
+type SpotBookTickerResult struct {
+	Timestamp    int64  `json:"t"`
+	Symbol       string `json:"s"`
+	BestBidPrice string `json:"b"`
+	BestBidSize  string `json:"B"`
+	BestAskPrice string `json:"a"`
+	BestAskSize  string `json:"A"`
+}
+
+type FuturesBookTickerResult struct {
+	Symbol       string `json:"s"`
+	BestBidPrice string `json:"b"`
+	BestBidSize  int64  `json:"B"`
+	BestAskPrice string `json:"a"`
+	BestAskSize  int64  `json:"A"`
+	Timestamp    int64  `json:"t"`
 }

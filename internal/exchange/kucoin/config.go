@@ -14,8 +14,9 @@ const (
 	SpotWSURL    = "wss://x-push-spot.kucoin.com"
 	FuturesWSURL = "wss://x-push-futures.kucoin.com"
 
-	SpotAPIURL    = "https://api.kucoin.com/api/v2/symbols"
-	FuturesAPIURL = "https://api-futures.kucoin.com/api/v1/contracts/active"
+	SpotAPIURL        = "https://api.kucoin.com/api/v2/symbols"
+	SpotTickersAPIURL = "https://api.kucoin.com/api/v1/market/allTickers"
+	FuturesAPIURL     = "https://api-futures.kucoin.com/api/v1/contracts/active"
 
 	SpotTickerType    = "ticker.SPOT"
 	FuturesTickerType = "ticker.FUTURES"
@@ -32,26 +33,23 @@ type AdapterConfig struct {
 	TickerType   string
 	TradeType    string
 	ExchangeType domain.ExchangeType
-	BufferSize   int
 	Logger       *zap.Logger
 }
 
-func SpotConfig(bufferSize int) AdapterConfig {
+func SpotConfig() AdapterConfig {
 	return AdapterConfig{
 		WSURL:        SpotWSURL,
 		TickerType:   SpotTickerType,
 		TradeType:    SpotTradeType,
 		ExchangeType: domain.Spot,
-		BufferSize:   bufferSize,
 	}
 }
 
-func FuturesConfig(bufferSize int) AdapterConfig {
+func FuturesConfig() AdapterConfig {
 	return AdapterConfig{
 		WSURL:        FuturesWSURL,
 		TickerType:   FuturesTickerType,
 		TradeType:    FuturesTradeType,
 		ExchangeType: domain.Futures,
-		BufferSize:   bufferSize,
 	}
 }

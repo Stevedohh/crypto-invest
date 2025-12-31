@@ -15,9 +15,9 @@ type ExchangeConfig struct {
 
 type Config struct {
 	NumWorkers         int            `yaml:"num_workers"`
-	MainChannelBuffer  int            `yaml:"main_channel_buffer"`
 	WorkerChanBuffer   int            `yaml:"worker_chan_buffer"`
 	AlertChanBuffer    int            `yaml:"alert_chan_buffer"`
+	BatchSize          int            `yaml:"batch_size"`
 	MinSpreadPercent   float64        `yaml:"min_spread_percent"`
 	MaxSpreadPercent   float64        `yaml:"max_spread_percent"`
 	SymbolPollInterval time.Duration  `yaml:"symbol_poll_interval"`
@@ -36,9 +36,9 @@ func Load(path string) (*Config, error) {
 
 	cfg := &Config{
 		NumWorkers:         runtime.NumCPU() * 2,
-		MainChannelBuffer:  100000,
-		WorkerChanBuffer:   10000,
-		AlertChanBuffer:    1000,
+		WorkerChanBuffer:   1048576,
+		AlertChanBuffer:    10000,
+		BatchSize:          512,
 		MinSpreadPercent:   0.1,
 		MaxSpreadPercent:   1.5,
 		SymbolPollInterval: 10 * time.Minute,

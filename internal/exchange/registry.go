@@ -4,8 +4,8 @@ import "go.uber.org/zap"
 
 type ExchangeFactory interface {
 	Name() string
-	CreateSpotAdapters(bufferSize int, logger *zap.Logger) (SymbolProvider, PriceStreamAdapter)
-	CreateFuturesAdapters(bufferSize int, logger *zap.Logger) (SymbolProvider, PriceStreamAdapter)
+	CreateSpotAdapters(logger *zap.Logger) (SymbolProvider, PriceStreamAdapter)
+	CreateFuturesAdapters(logger *zap.Logger) (SymbolProvider, PriceStreamAdapter)
 }
 
 type ExchangeSettings struct {
@@ -27,7 +27,7 @@ func (r *Registry) Register(f ExchangeFactory) {
 	r.factories[f.Name()] = f
 }
 
-func (r *Registry) GetAdapters(settings map[string]ExchangeSettings, bufferSize int, logger *zap.Logger) (
+func (r *Registry) GetAdapters(settings map[string]ExchangeSettings, logger *zap.Logger) (
 	[]SymbolProvider, []PriceStreamAdapter,
 ) {
 	var symbols []SymbolProvider
@@ -40,7 +40,7 @@ func (r *Registry) GetAdapters(settings map[string]ExchangeSettings, bufferSize 
 		}
 
 		if cfg.SpotEnabled {
-			sp, sa := factory.CreateSpotAdapters(bufferSize, logger)
+			sp, sa := factory.CreateSpotAdapters(logger)
 			if sp != nil && sa != nil {
 				symbols = append(symbols, sp)
 				streams = append(streams, sa)
@@ -48,7 +48,7 @@ func (r *Registry) GetAdapters(settings map[string]ExchangeSettings, bufferSize 
 		}
 
 		if cfg.FuturesEnabled {
-			sp, sa := factory.CreateFuturesAdapters(bufferSize, logger)
+			sp, sa := factory.CreateFuturesAdapters(logger)
 			if sp != nil && sa != nil {
 				symbols = append(symbols, sp)
 				streams = append(streams, sa)
