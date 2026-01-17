@@ -1,0 +1,17 @@
+.git
+.github
+.idea
+.vscode
+
+logs/
+*.log
+
+bin/
+dist/
+
+**/*_test.go
+
+
+
+
+

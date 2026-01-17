@@ -1,0 +1,15 @@
+services:
+  dragonfly:
+    image: docker.dragonflydb.io/dragonflydb/dragonfly:v1.19.1
+    container_name: dragonfly
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: ["--dir", "/data"]
+    volumes:
+      - ./data:/data
+
+
+
+
+
